@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FTC legend</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen" class="screen hidden">
+    <div class="logo-circle"><i class="fas fa-bolt"></i></div>
+    <h1>FTC legend</h1>
+    <p id="loading-message">Thank you <span id="load-name"></span><br>We are preparing your account</p>
+    <div class="progress-container"><div class="progress-bar" id="progress-bar"></div></div>
+    <p id="progress-text">1%</p>
+  </div>
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <div class="logo-circle large"><i class="fas fa-bolt"></i></div>
+      <h1>FTC legend</h1>
+      <p class="subtitle">Real-time multi-user messaging</p>
+
+      <div id="login-form">
+        <input type="text" id="login-username" placeholder="Nickname" maxlength="20" />
+        <input type="password" id="login-password" placeholder="Password" />
+        <button class="btn primary" onclick="handleLogin()">Log In</button>
+        <p class="switch">Don't have an account? <a href="#" onclick="showSignup()">Sign Up</a></p>
+      </div>
+
+      <div id="signup-form" class="hidden">
+        <input type="text" id="signup-username" placeholder="Choose Nickname" maxlength="20" />
+        <input type="password" id="signup-password" placeholder="Create Password" />
+        <button class="btn primary" onclick="handleSignup()">Create Account</button>
+        <p class="switch">Already have an account? <a href="#" onclick="showLogin()">Log In</a></p>
+      </div>
+
+      <p id="auth-error" class="error"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="screen hidden">
+    <nav id="main-nav">
+      <button class="nav-btn active" data-tab="chats" onclick="switchTab('chats')">
+        <i class="fas fa-comments"></i><span>Chats</span>
+      </button>
+      <button class="nav-btn" data-tab="notes" onclick="switchTab('notes')">
+        <i class="fas fa-sticky-note"></i><span>Notes</span>
+      </button>
+      <button class="nav-btn" data-tab="videocall" onclick="switchTab('videocall')">
+        <i class="fas fa-video"></i><span>Video</span>
+      </button>
+      <button class="nav-btn" data-tab="me" onclick="switchTab('me')">
+        <i class="fas fa-user"></i><span>Me</span>
+      </button>
+    </nav>
+
+    <!-- CHATS TAB -->
+    <div id="tab-chats" class="tab active">
+      <header class="app-header">
+        <h2>Chats</h2>
+        <div class="header-actions">
+          <span id="online-count" class="member-status"></span>
+          <button onclick="showUsersModal()" title="Find people"><i class="fas fa-user-plus"></i></button>
+        </div>
+      </header>
+      <div id="chat-list" class="list"></div>
+    </div>
+
+    <!-- NOTES TAB -->
+    <div id="tab-notes" class="tab">
+      <header class="app-header"><h2>Notes</h2></header>
+      <div class="notes-grid" id="notes-grid"></div>
+    </div>
+
+    <!-- VIDEO CALL TAB -->
+    <div id="tab-videocall" class="tab">
+      <header class="app-header"><h2>Video Call</h2></header>
+      
+      <div class="video-gate" id="video-gate">
+        <i class="fas fa-lock fa-3x"></i>
+        <h3>Enter Video Call Password</h3>
+        <input type="password" id="video-password" placeholder="Password" />
+        <button class="btn primary" onclick="unlockVideo()">Unlock</button>
+        <p id="video-error" class="error"></p>
+      </div>
+
+      <div id="video-content" class="hidden">
+        <div id="video-container" class="video-container hidden">
+          <video id="local-video" autoplay muted playsinline></video>
+          <video id="remote-video" autoplay playsinline></video>
+          <div class="video-controls">
+            <button class="btn danger" onclick="endCall()">End Call</button>
+          </div>
+        </div>
+
+        <div id="call-list">
+          <p class="info" style="padding:16px;text-align:center;color:var(--text2)">
+            Select a person to start a real video call
+          </p>
+          <div id="video-friends" class="list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ME TAB -->
+    <div id="tab-me" class="tab">
+      <header class="app-header"><h2>Me</h2></header>
+      <div class="profile-section">
+        <div class="profile-pic-large" id="my-profile-pic"><i class="fas fa-user"></i></div>
+        <h2 id="my-username">Username</h2>
+        <p id="my-rank" class="rank-badge">Common</p>
+
+        <div class="profile-actions">
+          <button class="btn" onclick="downloadSav()">Download .sav File</button>
+          <button class="btn" onclick="changeProfilePic()">Change Profile Picture</button>
+        </div>
+
+        <div id="dev-settings" class="settings-panel hidden">
+          <h3>Developer Settings</h3>
+          <button class="btn" onclick="changeEntryPassword()">Change Entry Password</button>
+          <button class="btn danger" onclick="showRemoveUsers()">Remove Users</button>
+        </div>
+
+        <div id="creator-settings" class="settings-panel hidden">
+          <h3>Creator Settings</h3>
+          <button class="btn" onclick="changeDevPassword()">Change Developer Password</button>
+        </div>
+
+        <button class="btn danger full" onclick="logout()">Log Out</button>
+      </div>
+    </div>
+
+    <!-- CHAT WINDOW -->
+    <div id="chat-window" class="chat-window hidden">
+      <header class="chat-header">
+        <button onclick="closeChat()"><i class="fas fa-arrow-left"></i></button>
+        <div class="chat-user-info">
+          <div class="profile-pic-small" id="chat-user-pic"><i class="fas fa-user"></i></div>
+          <div>
+            <h3 id="chat-user-name">User</h3>
+            <span id="chat-user-status" class="rank-small">offline</span>
+          </div>
+        </div>
+        <button onclick="showChatOptions()"><i class="fas fa-ellipsis-v"></i></button>
+      </header>
+
+      <div id="messages" class="messages"></div>
+
+      <div class="chat-input-area">
+        <button onclick="attachFile()"><i class="fas fa-paperclip"></i></button>
+        <input type="text" id="message-input" placeholder="Type a message" onkeypress="if(event.key==='Enter')sendMessage()" />
+        <button id="voice-btn" onmousedown="startVoice()" onmouseup="stopVoice()" ontouchstart="startVoice()" ontouchend="stopVoice()">
+          <i class="fas fa-microphone"></i>
+        </button>
+        <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INCOMING CALL MODAL -->
+  <div id="incoming-call" class="modal hidden">
+    <div class="modal-content">
+      <h3>Incoming Video Call</h3>
+      <p id="caller-name" style="margin:16px 0;font-size:18px"></p>
+      <div class="modal-buttons">
+        <button class="btn danger" onclick="rejectCall()">Reject</button>
+        <button class="btn primary" onclick="acceptCall()">Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="modal" class="modal hidden"><div class="modal-content" id="modal-content"></div></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
